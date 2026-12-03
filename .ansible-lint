@@ -1,0 +1,13 @@
+---
+profile: moderate
+exclude_paths:
+  - .github
+  - .mvn
+  - .venv
+  - docker
+  - keys
+  - src
+  - target
+  - docker-compose.yml
+strict: false
+offline: false

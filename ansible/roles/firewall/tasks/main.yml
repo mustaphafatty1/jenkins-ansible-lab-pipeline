@@ -1,0 +1,31 @@
+---
+- name: Ensure the firewall directory exists
+  ansible.builtin.file:
+    path: /etc/status-api
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the firewall ruleset
+  ansible.builtin.template:
+    src: rules.v4.j2
+    dest: /etc/status-api/firewall.v4
+    owner: root
+    group: root
+    mode: "0644"
+    validate: iptables-restore --test %s
+  register: firewall_rules
+
+- name: Check whether the lab firewall chain is loaded
+  ansible.builtin.command:
+    cmd: iptables -S LAB-INPUT
+  register: firewall_chain
+  changed_when: false
+  failed_when: false
+
+- name: Load the lab firewall ruleset
+  ansible.builtin.command:
+    cmd: iptables-restore /etc/status-api/firewall.v4
+  when: firewall_rules is changed or firewall_chain.rc != 0
+  changed_when: true

@@ -1,0 +1,35 @@
+---
+jenkins:
+  systemMessage: >-
+    Local portfolio lab. Jenkins builds the Java service. Ansible configures
+    the lab hosts and deploys it. Demo sign-in is admin / admin.
+    Do not expose this controller on a network you do not trust.
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "admin"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "lab-deploy-ssh"
+              username: "deploy"
+              description: "Demo deploy key created by scripts/bootstrap-keys.sh. Not a production secret."
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/var/jenkins_home/lab-keys/lab_ed25519}"
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+    adminAddress: "lab-admin@localhost"

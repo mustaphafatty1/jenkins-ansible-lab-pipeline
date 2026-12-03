@@ -1,0 +1,11 @@
+---
+ansible_user: deploy
+ansible_python_interpreter: /usr/bin/python3
+ansible_ssh_private_key_file: "{{ lookup('env', 'ANSIBLE_PRIVATE_KEY_FILE') }}"
+ansible_ssh_common_args: >-
+  -o StrictHostKeyChecking=no
+  -o UserKnownHostsFile=/dev/null
+  -o IdentitiesOnly=yes
+status_api_port: 8080
+status_api_version: "1.0.0"
+status_api_user: statusapi

@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: lab
+  description: Deploy the status-api jar and keep the process running.
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+dependencies: []

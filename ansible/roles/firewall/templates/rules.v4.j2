@@ -1,0 +1,14 @@
+# Managed by the firewall role. Allows SSH, the status API, and return traffic.
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+:LAB-INPUT - [0:0]
+-A INPUT -j LAB-INPUT
+-A LAB-INPUT -i lo -j ACCEPT
+-A LAB-INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A LAB-INPUT -p tcp --dport {{ firewall_ssh_port }} -j ACCEPT
+-A LAB-INPUT -p tcp --dport {{ firewall_app_port }} -j ACCEPT
+-A LAB-INPUT -p icmp -j ACCEPT
+-A LAB-INPUT -j DROP
+COMMIT

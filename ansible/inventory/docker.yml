@@ -1,0 +1,12 @@
+---
+# Used from inside the Compose network (the Jenkins controller).
+all:
+  children:
+    app_servers:
+      hosts:
+        app-01:
+          ansible_host: app-01
+          ansible_port: 22
+        app-02:
+          ansible_host: app-02
+          ansible_port: 22

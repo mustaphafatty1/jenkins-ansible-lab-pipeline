@@ -1,0 +1,14 @@
+configuration-as-code
+workflow-aggregator
+workflow-basic-steps
+workflow-cps
+workflow-job
+git
+credentials
+credentials-binding
+ssh-credentials
+junit
+timestamper
+ws-cleanup
+ansicolor
+pipeline-stage-view
