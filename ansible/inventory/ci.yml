@@ -1,0 +1,12 @@
+---
+# Used from the laptop or from GitHub Actions, via published SSH ports.
+all:
+  children:
+    app_servers:
+      hosts:
+        app-01:
+          ansible_host: 127.0.0.1
+          ansible_port: 2221
+        app-02:
+          ansible_host: 127.0.0.1
+          ansible_port: 2222

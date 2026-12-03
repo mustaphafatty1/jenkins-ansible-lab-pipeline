@@ -1,0 +1,114 @@
+#!/bin/bash
+# Process supervisor for lab containers, where PID 1 is sshd rather than systemd.
+# A systemd unit is installed beside this script for hosts that do run systemd.
+set -euo pipefail
+
+APP_USER="${APP_USER:-statusapi}"
+JAR="${JAR:-/opt/status-api/status-api.jar}"
+PIDFILE="${PIDFILE:-/run/status-api.pid}"
+LOG="${LOG:-/var/log/status-api/status-api.log}"
+ENV_FILE="${ENV_FILE:-/etc/status-api/status-api.env}"
+
+load_env() {
+  if [[ -f "$ENV_FILE" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "$ENV_FILE"
+    set +a
+  fi
+}
+
+is_running() {
+  [[ -f "$PIDFILE" ]] || return 1
+  local pid
+  pid="$(cat "$PIDFILE")"
+  [[ -n "$pid" ]] || return 1
+  kill -0 "$pid" 2>/dev/null
+}
+
+start() {
+  if is_running; then
+    echo "already running"
+    return 0
+  fi
+  if [[ ! -x /usr/bin/java ]]; then
+    echo "java is not installed at /usr/bin/java" >&2
+    return 1
+  fi
+  if [[ ! -f "$JAR" ]]; then
+    echo "missing jar: $JAR" >&2
+    return 1
+  fi
+  load_env
+  mkdir -p "$(dirname "$LOG")" "$(dirname "$PIDFILE")"
+  touch "$LOG"
+  chown "$APP_USER:$APP_USER" "$LOG"
+  chmod 640 "$LOG"
+  local pid
+  pid="$(runuser -u "$APP_USER" --preserve-environment -- setsid bash -c \
+    'nohup /usr/bin/java -jar "$1" >>"$2" 2>&1 </dev/null & echo $!; disown || true' _ "$JAR" "$LOG")"
+  echo "$pid" > "$PIDFILE"
+  local port="${PORT:-8080}"
+  local _try
+  for _try in $(seq 1 40); do
+    if bash -c "echo > /dev/tcp/127.0.0.1/${port}" 2>/dev/null; then
+      echo "started"
+      return 0
+    fi
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "status-api exited during startup" >&2
+      tail -n 80 "$LOG" >&2 || true
+      return 1
+    fi
+    sleep 0.5
+  done
+  echo "status-api did not open port ${port}" >&2
+  tail -n 80 "$LOG" >&2 || true
+  return 1
+}
+
+stop() {
+  if ! is_running; then
+    rm -f "$PIDFILE"
+    echo "already stopped"
+    return 0
+  fi
+  local pid
+  pid="$(cat "$PIDFILE")"
+  kill "$pid" 2>/dev/null || true
+  local _try
+  for _try in $(seq 1 20); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      rm -f "$PIDFILE"
+      echo "stopped"
+      return 0
+    fi
+    sleep 0.25
+  done
+  kill -9 "$pid" 2>/dev/null || true
+  rm -f "$PIDFILE"
+  echo "stopped"
+}
+
+status() {
+  if is_running; then
+    echo "running"
+    return 0
+  fi
+  echo "stopped"
+  return 1
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  restart)
+    stop
+    start
+    ;;
+  status) status ;;
+  *)
+    echo "usage: $0 {start|stop|restart|status}" >&2
+    exit 2
+    ;;
+esac

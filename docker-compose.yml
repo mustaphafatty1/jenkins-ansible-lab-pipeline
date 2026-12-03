@@ -1,0 +1,67 @@
+---
+name: status-lab
+
+services:
+  jenkins:
+    build:
+      context: ./docker/jenkins
+    image: status-lab-jenkins:local
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_home/casc/jenkins.yaml
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx768m"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./:/lab-src:ro
+      - ./keys/lab_ed25519:/run/secrets/lab_ed25519:ro
+    depends_on:
+      app-01:
+        condition: service_healthy
+      app-02:
+        condition: service_healthy
+    restart: unless-stopped
+
+  app-01:
+    image: status-lab-target:local
+    build:
+      context: ./docker/host
+    hostname: app-01
+    ports:
+      - "2221:22"
+      - "18081:8080"
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./keys/lab_ed25519.pub:/run/secrets/lab_ed25519.pub:ro
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "echo > /dev/tcp/127.0.0.1/22"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+    restart: unless-stopped
+
+  app-02:
+    image: status-lab-target:local
+    build:
+      context: ./docker/host
+    hostname: app-02
+    ports:
+      - "2222:22"
+      - "18082:8080"
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./keys/lab_ed25519.pub:/run/secrets/lab_ed25519.pub:ro
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "echo > /dev/tcp/127.0.0.1/22"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:

@@ -1,0 +1,10 @@
+---
+baseline_packages:
+  - ca-certificates
+  - curl
+  - iptables
+  - openjdk-21-jre-headless
+  - openssh-server
+  - python3
+  - python3-apt
+  - sudo

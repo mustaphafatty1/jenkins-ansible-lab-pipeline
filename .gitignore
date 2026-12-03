@@ -1,0 +1,22 @@
+# Maven build output. Keep source images out of any directory named target.
+target/
+.idea/
+*.iml
+.vscode/
+*.log
+*.retry
+.ansible/
+__pycache__/
+.pytest_cache/
+.molecule/
+.venv/
+.m2/
+jenkins_home/
+.env
+.env.*
+*.swp
+.DS_Store
+
+# Demo SSH key created by scripts/bootstrap-keys.sh
+keys/*
+!keys/.gitignore

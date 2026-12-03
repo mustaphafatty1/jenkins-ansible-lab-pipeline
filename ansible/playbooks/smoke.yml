@@ -1,0 +1,20 @@
+---
+- name: Smoke-test the deployed status API
+  hosts: app_servers
+  gather_facts: false
+  tasks:
+    - name: Wait until /health returns UP
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ status_api_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+        timeout: 5
+      register: health
+      retries: 20
+      delay: 2
+      until: health.status | default(0) == 200 and 'UP' in (health.content | default(''))
+
+    - name: Show the health payload
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} {{ health.content }}"

@@ -1,0 +1,13 @@
+---
+- name: Restart status-api under systemd
+  ansible.builtin.systemd:
+    name: status-api
+    state: restarted
+    daemon_reload: true
+  when: status_api_use_systemd | bool
+
+- name: Restart status-api under the lab supervisor
+  ansible.builtin.command:
+    cmd: /usr/local/sbin/status-api-ctl restart
+  when: not (status_api_use_systemd | bool)
+  changed_when: true

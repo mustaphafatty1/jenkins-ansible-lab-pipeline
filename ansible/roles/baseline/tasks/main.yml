@@ -1,0 +1,81 @@
+---
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ baseline_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the statusapi service account
+  ansible.builtin.user:
+    name: "{{ status_api_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+    state: present
+
+- name: Create the ops account with a locked password
+  ansible.builtin.user:
+    name: ops
+    shell: /bin/bash
+    groups: sudo
+    append: true
+    create_home: true
+    password_lock: true
+    state: present
+
+- name: Ensure the deploy account can sudo
+  ansible.builtin.user:
+    name: deploy
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    state: present
+
+- name: Allow deploy to sudo without a password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/deploy
+    mode: "0440"
+    content: "deploy ALL=(ALL) NOPASSWD:ALL\n"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Install SSH hardening
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-lab-hardening.conf
+    mode: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      MaxAuthTries 3
+      X11Forwarding no
+      AllowUsers deploy
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+  notify: Reload sshd
+
+- name: Validate sshd configuration
+  ansible.builtin.command:
+    cmd: sshd -t
+  changed_when: false
+
+- name: Read the effective sshd settings
+  ansible.builtin.command:
+    cmd: sshd -T
+  register: baseline_sshd
+  changed_when: false
+
+- name: Confirm password login and root SSH are disabled
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in baseline_sshd.stdout"
+      - "'permitrootlogin no' in baseline_sshd.stdout"
+      - "'allowusers deploy' in baseline_sshd.stdout"
+
+- name: Install a lab banner
+  ansible.builtin.copy:
+    dest: /etc/motd
+    mode: "0644"
+    content: |
+      This host is configured by the status-api Ansible lab.
+      The status-api service listens on port {{ status_api_port }}.

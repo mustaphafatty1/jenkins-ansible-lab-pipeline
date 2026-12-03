@@ -1,0 +1,16 @@
+[Unit]
+Description=Status API sample service
+After=network.target
+
+[Service]
+Type=simple
+User={{ status_api_user }}
+Group={{ status_api_user }}
+EnvironmentFile=/etc/status-api/status-api.env
+ExecStart=/usr/bin/java -jar /opt/status-api/status-api.jar
+WorkingDirectory=/opt/status-api
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
