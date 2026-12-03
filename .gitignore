@@ -1,3 +1,4 @@
+# Maven build output. Keep source images out of any directory named target.
 target/
 .idea/
 *.iml

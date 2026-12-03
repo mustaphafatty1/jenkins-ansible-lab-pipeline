@@ -100,7 +100,7 @@ The private key is gitignored. `scripts/bootstrap-keys.sh` creates it. The targe
 Jenkinsfile                 Declarative pipeline
 docker-compose.yml          Jenkins and the two targets
 docker/jenkins/             Controller image, plugins, JCasC, job seed
-docker/target/              Ubuntu SSH image
+docker/host/                Ubuntu SSH image
 src/                        status-api
 ansible/inventory/          docker.yml for Jenkins, ci.yml for the laptop
 ansible/playbooks/          site.yml and smoke.yml

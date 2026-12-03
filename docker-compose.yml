@@ -26,7 +26,7 @@ services:
   app-01:
     image: status-lab-target:local
     build:
-      context: ./docker/target
+      context: ./docker/host
     hostname: app-01
     ports:
       - "2221:22"
@@ -46,7 +46,7 @@ services:
   app-02:
     image: status-lab-target:local
     build:
-      context: ./docker/target
+      context: ./docker/host
     hostname: app-02
     ports:
       - "2222:22"
